@@ -25,6 +25,30 @@
       .header h1 { font-size: 26px; color: #cba6f7; margin-bottom: 4px; }
       .header p  { color: #a6adc8; font-size: 14px; }
 
+      /* ── Progress bar ── */
+      .progress-bar-wrap {
+        max-width: 1400px;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .progress-label { font-size: 13px; color: #a6adc8; white-space: nowrap; }
+      .progress-track {
+        flex: 1;
+        height: 8px;
+        background: #313244;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid #45475a;
+      }
+      .progress-fill {
+        height: 100%;
+        background: #a6e3a1;
+        border-radius: 4px;
+        transition: width .35s ease;
+      }
+
       /* ── Layout ── */
       .top-row {
         display: grid;
@@ -80,6 +104,56 @@
       }
       select:focus { outline: none; border-color: #cba6f7; }
 
+      /* ── Challenge list (replaces select dropdown) ── */
+      .challenge-list {
+        background: #1e1e2e;
+        border: 1px solid #45475a;
+        border-radius: 6px;
+        margin-bottom: 14px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+      .challenge-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-bottom: 1px solid #45475a;
+        cursor: pointer;
+        transition: background .15s;
+        gap: 8px;
+      }
+      .challenge-item:last-child { border-bottom: none; }
+      .challenge-item:hover { background: #313244; }
+      .challenge-item.active { background: #45475a; border-left: 3px solid #cba6f7; }
+      .challenge-item-title {
+        flex: 1;
+        font-size: 14px;
+        color: #cdd6f4;
+      }
+      .challenge-item-tick {
+        color: #a6e3a1;
+        font-size: 14px;
+        margin-left: 6px;
+      }
+      .challenge-delete-btn {
+        padding: 4px 8px;
+        background: #45475a;
+        border: 1px solid #585b70;
+        border-radius: 4px;
+        color: #f38ba8;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all .15s;
+        font-weight: 600;
+      }
+      .challenge-delete-btn:hover {
+        background: #f38ba8;
+        color: #1e1e2e;
+        border-color: #f38ba8;
+      }
+      .challenge-delete-btn:active { transform: scale(0.95); }
+
       /* ── Difficulty badge ── */
       .badge {
         display: inline-block;
@@ -95,6 +169,21 @@
       .badge-medium { background: #f9e2af; color: #1e1e2e; }
       .badge-hard   { background: #f38ba8; color: #1e1e2e; }
 
+      /* ── Solved badge (next to difficulty) ── */
+      .badge-solved {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #2a4a3a;
+        color: #a6e3a1;
+        border: 1px solid #a6e3a1;
+        margin-left: 6px;
+      }
+
       /* ── Description box ── */
       .desc-box {
         background: #1e1e2e;
@@ -107,19 +196,6 @@
         max-height: 260px;
         overflow-y: auto;
       }
-
-      /* ── Example blocks ── */
-      .example {
-        background: #181825;
-        border-left: 3px solid #89b4fa;
-        border-radius: 4px;
-        padding: 10px 14px;
-        margin-top: 12px;
-        font-family: 'Consolas', 'Monaco', monospace;
-        font-size: 13px;
-        line-height: 1.6;
-      }
-      .example .label { color: #89b4fa; font-weight: 600; font-family: inherit; }
 
       /* ── Monaco wrapper ── */
       #editorContainer {
@@ -308,6 +384,12 @@
     <p>Solve challenges · Run tests · Get AI feedback</p>
   </div>
 
+  <!-- Progress bar -->
+  <div class="progress-bar-wrap">
+    <span class="progress-label" id="progressLabel">0 / 6 solved</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
   <!-- Top row: challenge info | editor + console -->
   <div class="top-row">
 
@@ -315,11 +397,9 @@
     <div class="panel">
       <div class="panel-title">📝 Challenge</div>
 
-      <select id="challengeSelect" onchange="loadChallenge()">
-        <option value="">— Select a Challenge —</option>
-      </select>
+      <div id="challengeList" class="challenge-list"></div>
 
-      <div id="difficultyBadge"></div>
+      <div id="badgeRow"></div>
       <div id="challengeDescription" class="desc-box">Select a challenge to begin…</div>
 
       <!-- add-challenge toggle -->
@@ -394,17 +474,15 @@
   <!-- ── Monaco loader ── -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
   <script>
-  // ────────────────────────────────────────────
-  // DATA – challenges
-  // ────────────────────────────────────────────
-  // Each testCode is a snippet that, after the user's code is eval'd,
-  // must populate  window.__testResults  as an array of
-  //   { input: string, expected: string, actual: string }
-  // The app then does the pass/fail comparison itself.
+  // ════════════════════════════════════════════
+  // DATA – challenges  (each has a unique id)
+  // ════════════════════════════════════════════
+  // testCode must populate  window.__testResults  as
+  //   [{ input: string, expected: string, actual: string }, …]
 
   const DEFAULT_CHALLENGES = [
     {
-      id: 1,
+      id: 2700,
       title: "Create Hello World Function",
       difficulty: "Easy",
       description:
@@ -431,12 +509,10 @@ function createHelloWorld() {
       testCode:
 `(function(){
   var results = [];
-  // Test 1 – no args
   try {
     var f1 = createHelloWorld();
     results.push({ input: 'f()', expected: '"Hello World"', actual: JSON.stringify(f1()) });
   } catch(e) { results.push({ input: 'f()', expected: '"Hello World"', actual: 'ERROR: ' + e.message }); }
-  // Test 2 – random args (should be ignored)
   try {
     var f2 = createHelloWorld();
     results.push({ input: 'f({}, null, 42)', expected: '"Hello World"', actual: JSON.stringify(f2({}, null, 42)) });
@@ -445,7 +521,7 @@ function createHelloWorld() {
 })();`
     },
     {
-      id: 2,
+      id: 2705,
       title: "Counter",
       difficulty: "Easy",
       description:
@@ -487,7 +563,7 @@ function createCounter(n) {
 })();`
     },
     {
-      id: 3,
+      id: 2710,
       title: "To Be Or Not To Be",
       difficulty: "Easy",
       description:
@@ -517,20 +593,16 @@ function expect(val) {
       testCode:
 `(function(){
   var results = [];
-  // toBe – match
   try {
     results.push({ input: 'expect(5).toBe(5)', expected: 'true', actual: String(expect(5).toBe(5)) });
   } catch(e) { results.push({ input: 'expect(5).toBe(5)', expected: 'true', actual: 'ERROR: '+e.message }); }
-  // toBe – mismatch → should throw "Not Equal"
   try {
     expect(5).toBe(null);
     results.push({ input: 'expect(5).toBe(null)', expected: 'throws "Not Equal"', actual: 'no error thrown' });
   } catch(e) { results.push({ input: 'expect(5).toBe(null)', expected: 'throws "Not Equal"', actual: 'throws "'+e+'"' }); }
-  // notToBe – mismatch → true
   try {
     results.push({ input: 'expect(5).notToBe(null)', expected: 'true', actual: String(expect(5).notToBe(null)) });
   } catch(e) { results.push({ input: 'expect(5).notToBe(null)', expected: 'true', actual: 'ERROR: '+e.message }); }
-  // notToBe – match → should throw "Equal"
   try {
     expect(5).notToBe(5);
     results.push({ input: 'expect(5).notToBe(5)', expected: 'throws "Equal"', actual: 'no error thrown' });
@@ -539,7 +611,7 @@ function expect(val) {
 })();`
     },
     {
-      id: 4,
+      id: 2715,
       title: "Counter II",
       difficulty: "Easy",
       description:
@@ -579,7 +651,7 @@ function createCounter(init) {
 })();`
     },
     {
-      id: 5,
+      id: 2720,
       title: "Apply Transform Over Each Element",
       difficulty: "Easy",
       description:
@@ -624,7 +696,7 @@ function map(arr, fn) {
 })();`
     },
     {
-      id: 6,
+      id: 2725,
       title: "Filter Elements from Array",
       difficulty: "Easy",
       description:
@@ -670,21 +742,34 @@ function filter(arr, fn) {
     }
   ];
 
-  // ── persistence ──
-  function loadChallenges() {
-    try {
-      var raw = localStorage.getItem('jslc_challenges');
-      return raw ? JSON.parse(raw) : DEFAULT_CHALLENGES;
-    } catch { return DEFAULT_CHALLENGES; }
+  // ════════════════════════════════════════════
+  // PERSISTENCE  –  three localStorage keys
+  //   jslc_custom  – user-added challenges only (array)
+  //   jslc_solved  – { <id>: true, … }
+  //   jslc_code    – { <id>: "<user code>", … }
+  // DEFAULT_CHALLENGES is NEVER written to localStorage;
+  // it is always the authoritative source for built-in problems.
+  // ════════════════════════════════════════════
+  function loadJSON(key, fallback) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch(e) { return fallback; }
   }
-  function saveChallenges(arr) { localStorage.setItem('jslc_challenges', JSON.stringify(arr)); }
+  function saveJSON(key, obj) { localStorage.setItem(key, JSON.stringify(obj)); }
 
-  let challenges = loadChallenges();
-  let current   = null;   // currently selected challenge object
+  // clear any stale key from the previous version so it never shadows defaults
+  localStorage.removeItem('jslc_challenges');
 
-  // ────────────────────────────────────────────
+  var customChallenges = loadJSON('jslc_custom', []);
+  var challenges       = DEFAULT_CHALLENGES.concat(customChallenges);
+  var solved           = loadJSON('jslc_solved', {});
+  var savedCode        = loadJSON('jslc_code',   {});
+
+  var current    = null;
+  var currentIdx = null;
+
+  // ════════════════════════════════════════════
   // MONACO INIT
-  // ────────────────────────────────────────────
+  // ════════════════════════════════════════════
   var editor;
   require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
   require(['vs/editor/editor.main'], function () {
@@ -704,49 +789,189 @@ function filter(arr, fn) {
       renderLineHighlight: 'all',
       scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 }
     });
-    populateSelect();
+
+    // ── auto-persist on every keystroke ──
+    var isLoadingChallenge = false;  // flag to prevent save during programmatic loads
+    
+    editor.onDidChangeContent(function() {
+      if (current && !isLoadingChallenge) {
+        savedCode[current.id] = editor.getValue();
+        saveJSON('jslc_code', savedCode);
+      }
+    });
+
+    populateSelect();  // refresh after editor loads in case user added challenges
   });
 
-  // ────────────────────────────────────────────
-  // UI helpers
-  // ────────────────────────────────────────────
-  function populateSelect() {
-    var sel = document.getElementById('challengeSelect');
-    sel.innerHTML = '<option value="">— Select a Challenge —</option>';
-    challenges.forEach(function(ch, i) {
-      sel.innerHTML += '<option value="'+i+'">'+i+1+'. '+ch.title+'</option>';
-    });
+  // ── populate immediately so challenges show even if Monaco is slow ──
+  if (document.getElementById('challengeList')) {
+    populateSelect();
   }
 
-  function loadChallenge() {
-    var idx = document.getElementById('challengeSelect').value;
-    if (idx === '') { current = null; return; }
-    current = challenges[Number(idx)];
+  // ════════════════════════════════════════════
+  // UI  –  populate / load / badges / progress
+  // ════════════════════════════════════════════
+  function populateSelect() {
+    var list = document.getElementById('challengeList');
+    if (!list) return;
+    
+    list.innerHTML = '';
+    challenges.forEach(function(ch, i) {
+      var item = document.createElement('div');
+      item.className = 'challenge-item';
+      if (currentIdx === i) item.classList.add('active');
+      
+      var title = document.createElement('span');
+      title.className = 'challenge-item-title';
+      title.textContent = (i+1) + '. ' + ch.title;
+      
+      if (solved[ch.id]) {
+        var tick = document.createElement('span');
+        tick.className = 'challenge-item-tick';
+        tick.textContent = '✓';
+        title.appendChild(tick);
+      }
+      
+      item.appendChild(title);
+      
+      // only show delete button for custom challenges (id >= 10000 or not in DEFAULT_CHALLENGES)
+      var isCustom = !DEFAULT_CHALLENGES.some(function(dc){ return dc.id === ch.id; });
+      if (isCustom) {
+        var deleteBtn = document.createElement('button');
+        deleteBtn.className = 'challenge-delete-btn';
+        deleteBtn.textContent = '🗑';
+        deleteBtn.onclick = function(e) {
+          e.stopPropagation();
+          deleteChallenge(i);
+        };
+        item.appendChild(deleteBtn);
+      }
+      
+      item.onclick = function() {
+        loadChallengeByIndex(i);
+      };
+      
+      list.appendChild(item);
+    });
+    updateProgress();
+  }
 
-    // badge
+  function loadChallengeByIndex(idx) {
+    currentIdx = idx;
+    current = challenges[currentIdx];
+
+    // badge row: difficulty  +  solved tag
     var bCls = 'badge-' + current.difficulty.toLowerCase();
-    document.getElementById('difficultyBadge').innerHTML =
-      '<span class="badge '+bCls+'">'+current.difficulty+'</span>';
+    var badgeHtml = '<span class="badge '+bCls+'">'+current.difficulty+'</span>';
+    if (solved[current.id]) {
+      badgeHtml += '<span class="badge-solved">✓ Solved</span>';
+    }
+    document.getElementById('badgeRow').innerHTML = badgeHtml;
 
     // description
     document.getElementById('challengeDescription').textContent = current.description;
 
-    // editor
-    if (editor) editor.setValue(current.template || '');
+    // editor  –  saved code beats template
+    if (editor) {
+      isLoadingChallenge = true;  // prevent auto-save during load
+      editor.setValue(
+        (savedCode[current.id] !== undefined) ? savedCode[current.id] : (current.template || '')
+      );
+      isLoadingChallenge = false;  // re-enable auto-save
+    }
 
     // clear console + feedback
     clearConsole();
     document.getElementById('feedbackArea').innerHTML =
       '<span class="feedback-placeholder">Submit your solution to receive feedback…</span>';
+    
+    // refresh list to show active state
+    populateSelect();
   }
 
-  function resetTemplate() { if (current && editor) editor.setValue(current.template || ''); }
-  function clearEditor()   { if (editor) editor.setValue(''); }
-  function clearConsole()  { document.getElementById('consoleOutput').innerHTML = '<span class="c-dim">// output appears here</span>'; }
+  function deleteChallenge(idx) {
+    var ch = challenges[idx];
+    
+    // prevent deleting default challenges
+    var isDefault = DEFAULT_CHALLENGES.some(function(dc){ return dc.id === ch.id; });
+    if (isDefault) {
+      alert('Cannot delete built-in challenges');
+      return;
+    }
+    
+    if (!confirm('Delete "' + ch.title + '"? This cannot be undone.')) return;
+    
+    // remove from challenges array
+    challenges.splice(idx, 1);
+    
+    // remove from customChallenges and persist
+    customChallenges = customChallenges.filter(function(c){ return c.id !== ch.id; });
+    saveJSON('jslc_custom', customChallenges);
+    
+    // clean up solved & code state
+    delete solved[ch.id];
+    delete savedCode[ch.id];
+    saveJSON('jslc_solved', solved);
+    saveJSON('jslc_code', savedCode);
+    
+    // if we deleted the current challenge, clear selection
+    if (currentIdx === idx) {
+      current = null;
+      currentIdx = null;
+      document.getElementById('badgeRow').innerHTML = '';
+      document.getElementById('challengeDescription').textContent = 'Select a challenge to begin…';
+      if (editor) {
+        isLoadingChallenge = true;
+        editor.setValue('');
+        isLoadingChallenge = false;
+      }
+      clearConsole();
+      document.getElementById('feedbackArea').innerHTML =
+        '<span class="feedback-placeholder">Submit your solution to receive feedback…</span>';
+    } else if (currentIdx > idx) {
+      // adjust index if we deleted something before the current selection
+      currentIdx--;
+    }
+    
+    populateSelect();
+  }
 
-  // ────────────────────────────────────────────
+  function resetTemplate() { 
+    if (current && editor) {
+      isLoadingChallenge = true;
+      editor.setValue(current.template || '');
+      isLoadingChallenge = false;
+      // explicitly save the reset template
+      savedCode[current.id] = current.template || '';
+      saveJSON('jslc_code', savedCode);
+    }
+  }
+  
+  function clearEditor() {
+    if (editor) {
+      isLoadingChallenge = true;
+      editor.setValue('');
+      isLoadingChallenge = false;
+      // explicitly save the cleared state
+      if (current) {
+        savedCode[current.id] = '';
+        saveJSON('jslc_code', savedCode);
+      }
+    }
+  }
+  
+  function clearConsole() { document.getElementById('consoleOutput').innerHTML = '<span class="c-dim">// output appears here</span>'; }
+
+  function updateProgress() {
+    var total  = challenges.length;
+    var count  = challenges.filter(function(c){ return solved[c.id]; }).length;
+    document.getElementById('progressLabel').textContent = count + ' / ' + total + ' solved';
+    document.getElementById('progressFill').style.width = (total ? (count/total*100) : 0) + '%';
+  }
+
+  // ════════════════════════════════════════════
   // RUN CODE  (console only – no grading)
-  // ────────────────────────────────────────────
+  // ════════════════════════════════════════════
   function runCode() {
     if (!current) { alert('Select a challenge first.'); return; }
     var code = editor.getValue();
@@ -764,7 +989,6 @@ function filter(arr, fn) {
 
     try {
       eval(code);
-      // auto-run tests if available
       if (current.testCode) {
         lines.push({ cls:'c-dim', txt:'\n─── Running test cases ───' });
         eval(current.testCode);
@@ -795,9 +1019,9 @@ function filter(arr, fn) {
   function fmt(v) { return (typeof v === 'object') ? JSON.stringify(v) : String(v); }
   function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
 
-  // ────────────────────────────────────────────
-  // SUBMIT  – run tests deterministically, then ask AI for feedback only
-  // ────────────────────────────────────────────
+  // ════════════════════════════════════════════
+  // SUBMIT  –  run tests → local grade → AI feedback → mark solved
+  // ════════════════════════════════════════════
   async function submitSolution() {
     if (!current) { alert('Select a challenge first.'); return; }
     var code = editor.getValue();
@@ -807,7 +1031,7 @@ function filter(arr, fn) {
     fb.innerHTML = '<span class="c-info">🤔 Running tests…</span>';
     document.getElementById('submitBtn').disabled = true;
 
-    // ── 1. eval user code + test runner, capture results ──
+    // ── 1. eval user code + test runner ──
     var testResults = [];
     var runtimeError = null;
     var orig = { log: console.log, error: console.error, warn: console.warn, info: console.info };
@@ -832,13 +1056,24 @@ function filter(arr, fn) {
 
     // ── 3. derive grade locally ──
     var grade;
-    if (runtimeError)         grade = 'F';
-    else if (testResults.length === 0) grade = 'F';   // no tests ran → template unchanged or broken
-    else if (failed === 0)    grade = 'A';
-    else if (passed > failed) grade = 'C';
-    else                      grade = 'D';
+    if (runtimeError)              grade = 'F';
+    else if (testResults.length === 0) grade = 'F';
+    else if (failed === 0)         grade = 'A';
+    else if (passed > failed)      grade = 'C';
+    else                           grade = 'D';
 
-    // ── 4. build a clear, factual report for the AI ──
+    // ── 4. grade A → mark solved & persist ──
+    if (grade === 'A' && !solved[current.id]) {
+      solved[current.id] = true;
+      saveJSON('jslc_solved', solved);
+      populateSelect();          // refresh dropdown ticks + progress bar
+      // also refresh the badge row so "✓ Solved" appears immediately
+      document.getElementById('badgeRow').innerHTML =
+        document.getElementById('badgeRow').innerHTML +
+        '<span class="badge-solved">✓ Solved</span>';
+    }
+
+    // ── 5. factual report for AI ──
     var report = '';
     if (runtimeError) {
       report = 'Runtime error: ' + runtimeError;
@@ -852,7 +1087,7 @@ function filter(arr, fn) {
       });
     }
 
-    // ── 5. ask AI for feedback only (grade is already decided) ──
+    // ── 6. ask AI for feedback only ──
     fb.innerHTML = '<span class="c-info">🤔 Getting AI feedback…</span>';
 
     var aiText = '';
@@ -904,7 +1139,7 @@ Keep your entire response under 150 words.`;
       var res = await fetch('http://localhost:11434/api/chat', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ model:'qwen2.5-coder:1.5b', messages:[{ role:'user', content: prompt }], stream:false })
+        body: JSON.stringify({ model:'qwen2.5-coder:0.5b', messages:[{ role:'user', content: prompt }], stream:false })
       });
       if (!res.ok) throw new Error('HTTP '+res.status);
       var data = await res.json();
@@ -913,27 +1148,25 @@ Keep your entire response under 150 words.`;
       aiText = '(AI unavailable – ' + e.message + ')';
     }
 
-    // ── 6. render ──
+    // ── 7. render ──
     renderFeedback(grade, testResults, runtimeError, aiText);
     document.getElementById('submitBtn').disabled = false;
   }
-  // ────────────────────────────────────────────
+
+  // ════════════════════════════════════════════
   // RENDER feedback panel
-  // ────────────────────────────────────────────
+  // ════════════════════════════════════════════
   function renderFeedback(grade, testResults, runtimeError, aiText) {
     var emojis = { A:'🌟', B:'✨', C:'📝', D:'💭', F:'🔍' };
     var html = '';
 
-    // grade badge
     html += '<div class="grade-badge grade-'+grade+'">'+emojis[grade]+' Grade: '+grade+'</div>';
 
-    // summary counts
     if (testResults.length) {
       var p = testResults.filter(function(t){ return t.expected===t.actual; }).length;
       html += '<div class="summary-row"><span class="sum-pass">✓ '+p+' passed</span><span class="sum-fail">✗ '+(testResults.length-p)+' failed</span></div>';
     }
 
-    // test rows
     if (runtimeError) {
       html += '<div class="test-row"><span class="test-icon">💥</span><div class="test-detail fail"><div class="test-label">Runtime Error</div><code>'+escHtml(runtimeError)+'</code></div></div>';
     } else {
@@ -949,21 +1182,14 @@ Keep your entire response under 150 words.`;
       });
     }
 
-    // AI feedback in a section box
     var isPerfect = /clean solution|nothing to improve/i.test(aiText);
     var sectionCls, sectionTitle;
 
     if (grade === 'A' || grade === 'B') {
-      if (isPerfect) {
-        sectionCls   = 'section-perfect';
-        sectionTitle = '✅ Perfect';
-      } else {
-        sectionCls   = 'section-improve';
-        sectionTitle = '🚀 Improvements';
-      }
+      if (isPerfect) { sectionCls = 'section-perfect'; sectionTitle = '✅ Perfect'; }
+      else           { sectionCls = 'section-improve'; sectionTitle = '🚀 Improvements'; }
     } else {
-      sectionCls   = 'section-hint';
-      sectionTitle = '💡 Hints';
+      sectionCls = 'section-hint'; sectionTitle = '💡 Hints';
     }
 
     html += '<div class="'+sectionCls+'"><div class="section-title">'+sectionTitle+'</div>' + formatAI(aiText) + '</div>';
@@ -971,26 +1197,19 @@ Keep your entire response under 150 words.`;
     document.getElementById('feedbackArea').innerHTML = html;
   }
 
-  // ── format AI text: code fences → .fb-code, backtick → .fb-inline, newlines ──
   function formatAI(text) {
-    // strip any "Grade: X" line the AI sneaks in
     text = text.replace(/^Grade\s*:\s*[A-F]\s*\n?/im, '');
-    // strip the canonical "nothing to improve" line (already shown as the Perfect banner)
-    text = text.replace(/[""]?Clean solution\s*[—–-]\s*nothing to improve\.?[""]?\s*\n?/i, '').trim();
-    // if nothing left after stripping, show a short confirmation
+    text = text.replace(/[\u201c\u201d"]?Clean solution\s*[\u2014\u2013-]\s*nothing to improve\.?[\u201c\u201d"]?\s*\n?/i, '').trim();
     if (!text) text = 'Your solution is clean and correct. Well done!';
-    // fenced code blocks
     text = text.replace(/```(?:javascript|js)?\n?([\s\S]*?)```/g, function(_,c){ return '<div class="fb-code">'+escHtml(c.trim())+'</div>'; });
-    // inline code
     text = text.replace(/`([^`]+)`/g, '<span class="fb-inline">$1</span>');
-    // newlines
     text = text.replace(/\n/g, '<br>');
     return text;
   }
 
-  // ────────────────────────────────────────────
+  // ════════════════════════════════════════════
   // ADD CHALLENGE form
-  // ────────────────────────────────────────────
+  // ════════════════════════════════════════════
   function toggleAddForm() {
     document.getElementById('addChallengeForm').classList.toggle('show');
   }
@@ -1001,11 +1220,13 @@ Keep your entire response under 150 words.`;
     var tmpl     = document.getElementById('newTemplate').value.trim();
     var testCode = document.getElementById('newTestCode').value.trim();
     if (!title || !desc) { alert('Title and description are required.'); return; }
-    challenges.push({ id: challenges.length+1, title:title, difficulty:diff, description:desc, template:tmpl, testCode:testCode });
-    saveChallenges(challenges);
+    var newId = Date.now();   // unique, won't collide with defaults
+    var newChallenge = { id: newId, title:title, difficulty:diff, description:desc, template:tmpl, testCode:testCode };
+    customChallenges.push(newChallenge);
+    challenges.push(newChallenge);
+    saveJSON('jslc_custom', customChallenges);
     populateSelect();
     toggleAddForm();
-    // clear fields
     ['newTitle','newDesc','newTemplate','newTestCode'].forEach(function(id){ document.getElementById(id).value=''; });
     document.getElementById('newDifficulty').value = 'Easy';
   }
