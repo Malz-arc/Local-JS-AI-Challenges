@@ -154,6 +154,51 @@
       }
       .challenge-delete-btn:active { transform: scale(0.95); }
 
+      /* ── Code viewers (test code + example solution) ── */
+      .code-toggle-btn {
+        width: 100%;
+        padding: 8px 12px;
+        margin-top: 12px;
+        background: #1e1e2e;
+        border: 1px solid #45475a;
+        border-radius: 6px;
+        color: #a6adc8;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .15s;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .code-toggle-btn:hover {
+        background: #313244;
+        border-color: #585b70;
+      }
+      #exampleToggleIcon {
+        display: inline-block;
+        transition: transform .2s;
+        font-size: 10px;
+      }
+      #exampleToggleIcon.open {
+        transform: rotate(90deg);
+      }
+      .code-viewer {
+        background: #11111b;
+        border: 1px solid #45475a;
+        border-radius: 6px;
+        padding: 12px;
+        margin-top: 8px;
+        font-family: 'Consolas', 'Monaco', monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        max-height: 250px;
+        overflow-y: auto;
+        white-space: pre;
+        color: #cdd6f4;
+      }
+
       /* ── Difficulty badge ── */
       .badge {
         display: inline-block;
@@ -402,6 +447,14 @@
       <div id="badgeRow"></div>
       <div id="challengeDescription" class="desc-box">Select a challenge to begin…</div>
 
+      <!-- example solution viewer (only shows when solved) -->
+      <div id="exampleSolutionSection" style="display:none;">
+        <button class="code-toggle-btn" onclick="toggleExampleSolution()">
+          <span id="exampleToggleIcon">▶</span> View Example Solution
+        </button>
+        <div id="exampleSolutionViewer" class="code-viewer" style="display:none;"></div>
+      </div>
+
       <!-- add-challenge toggle -->
       <div class="add-toggle">
         <button class="btn-dim" onclick="toggleAddForm()" style="width:100%;font-size:13px;">➕ Add New Challenge</button>
@@ -503,9 +556,14 @@ Example 2:
 `/**
  * @return {Function}
  */
-function createHelloWorld() {
-  // Your code here
-}`,
+var createHelloWorld = function() {
+    
+};
+
+/**
+ * const f = createHelloWorld();
+ * f(); // "Hello World"
+ */`,
       testCode:
 `(function(){
   var results = [];
@@ -518,7 +576,21 @@ function createHelloWorld() {
     results.push({ input: 'f({}, null, 42)', expected: '"Hello World"', actual: JSON.stringify(f2({}, null, 42)) });
   } catch(e) { results.push({ input: 'f({}, null, 42)', expected: '"Hello World"', actual: 'ERROR: ' + e.message }); }
   window.__testResults = results;
-})();`
+})();`,
+      exampleSolution:
+`/**
+ * @return {Function}
+ */
+var createHelloWorld = function() {
+    return function(...args) {
+        return "Hello World"
+    }
+};
+
+/**
+ * const f = createHelloWorld();
+ * f(); // "Hello World"
+ */`
     },
     {
       id: 2705,
@@ -546,8 +618,15 @@ Example 2:
  * @return {Function} counter
  */
 function createCounter(n) {
-  // Your code here
-}`,
+    
+}
+
+/** 
+ * const counter = createCounter(10)
+ * counter() // 10
+ * counter() // 11
+ * counter() // 12
+ */`,
       testCode:
 `(function(){
   var results = [];
@@ -560,7 +639,24 @@ function createCounter(n) {
     results.push({ input: 'n=-2, 5 calls', expected: '[-2,-1,0,1,2]', actual: JSON.stringify([c2(),c2(),c2(),c2(),c2()]) });
   } catch(e) { results.push({ input: 'n=-2, 5 calls', expected: '[-2,-1,0,1,2]', actual: 'ERROR: '+e.message }); }
   window.__testResults = results;
-})();`
+})();`,
+      exampleSolution:
+`/**
+ * @param {number} n
+ * @return {Function} counter
+ */
+function createCounter(n) {
+    return () => {
+        return n++
+    }
+}
+
+/** 
+ * const counter = createCounter(10)
+ * counter() // 10
+ * counter() // 11
+ * counter() // 12
+ */`
     },
     {
       id: 2710,
@@ -584,12 +680,17 @@ Example 3:
   Output : true`,
       template:
 `/**
- * @param {*} val
- * @return {{ toBe: Function, notToBe: Function }}
+ * @param {string} val
+ * @return {Object}
  */
 function expect(val) {
-  // Your code here
-}`,
+    
+}
+
+/**
+ * expect(5).toBe(5); // true
+ * expect(5).notToBe(5); // throws "Equal"
+ */`,
       testCode:
 `(function(){
   var results = [];
@@ -608,7 +709,35 @@ function expect(val) {
     results.push({ input: 'expect(5).notToBe(5)', expected: 'throws "Equal"', actual: 'no error thrown' });
   } catch(e) { results.push({ input: 'expect(5).notToBe(5)', expected: 'throws "Equal"', actual: 'throws "'+e+'"' }); }
   window.__testResults = results;
-})();`
+})();`,
+      exampleSolution:
+`/**
+ * @param {string} val
+ * @return {Object}
+ */
+function expect(val) {
+    return {
+        toBe: (val2) => {
+            if (val === val2) {
+                return true
+            } else {
+                throw "Not Equal"
+            }
+        },
+        notToBe: (val2) => {
+            if (val !== val2) {
+                return true
+            } else {
+                throw "Equal"
+            }
+        }
+    }
+}
+
+/**
+ * expect(5).toBe(5); // true
+ * expect(5).notToBe(5); // throws "Equal"
+ */`
     },
     {
       id: 2715,
@@ -630,12 +759,19 @@ Example 2:
   Output : [1, 2, 1, 0, 0]`,
       template:
 `/**
- * @param {number} init
- * @return {{ increment: Function, decrement: Function, reset: Function }}
+ * @param {integer} init
+ * @return { increment: Function, decrement: Function, reset: Function }
  */
 function createCounter(init) {
-  // Your code here
-}`,
+    
+}
+
+/**
+ * const counter = createCounter(5)
+ * counter.increment(); // 6
+ * counter.reset(); // 5
+ * counter.decrement(); // 4
+ */`,
       testCode:
 `(function(){
   var results = [];
@@ -648,7 +784,34 @@ function createCounter(init) {
     results.push({ input: 'init=0 inc,inc,dec,reset,reset', expected: '[1,2,1,0,0]', actual: JSON.stringify([c2.increment(), c2.increment(), c2.decrement(), c2.reset(), c2.reset()]) });
   } catch(e) { results.push({ input: 'init=0 inc,inc,dec,reset,reset', expected: '[1,2,1,0,0]', actual: 'ERROR: '+e.message }); }
   window.__testResults = results;
-})();`
+})();`,
+      exampleSolution:
+`/**
+ * @param {integer} init
+ * @return { increment: Function, decrement: Function, reset: Function }
+ */
+function createCounter(init) {
+    let result = init
+    return {
+        increment: () => {
+            return result += 1
+        },
+        decrement: () => {
+            return result -= 1
+        },
+        reset: () => {
+            result = init
+            return result
+        }
+    }
+}
+
+/**
+ * const counter = createCounter(5)
+ * counter.increment(); // 6
+ * counter.reset(); // 5
+ * counter.decrement(); // 4
+ */`
     },
     {
       id: 2720,
@@ -678,7 +841,7 @@ Example 3:
  * @return {number[]}
  */
 function map(arr, fn) {
-  // Your code here
+    
 }`,
       testCode:
 `(function(){
@@ -693,7 +856,20 @@ function map(arr, fn) {
     results.push({ input: '[10,20,30] =>42', expected: '[42,42,42]', actual: JSON.stringify(map([10,20,30], function(){ return 42; })) });
   } catch(e) { results.push({ input: '[10,20,30] =>42', expected: '[42,42,42]', actual: 'ERROR: '+e.message }); }
   window.__testResults = results;
-})();`
+})();`,
+      exampleSolution:
+`/**
+ * @param {number[]} arr
+ * @param {Function} fn
+ * @return {number[]}
+ */
+function map(arr, fn) {
+    let result = [];
+    arr.forEach((num, index) => {
+        result.push(fn(num, index))
+    })
+    return result;
+}`
     },
     {
       id: 2725,
@@ -723,7 +899,7 @@ Example 3:
  * @return {number[]}
  */
 function filter(arr, fn) {
-  // Your code here
+    
 }`,
       testCode:
 `(function(){
@@ -738,7 +914,22 @@ function filter(arr, fn) {
     results.push({ input: '[-2,-1,0,1,2] n+1', expected: '[-2,0,1,2]', actual: JSON.stringify(filter([-2,-1,0,1,2], function(n){ return n+1; })) });
   } catch(e) { results.push({ input: '[-2,-1,0,1,2] n+1', expected: '[-2,0,1,2]', actual: 'ERROR: '+e.message }); }
   window.__testResults = results;
-})();`
+})();`,
+      exampleSolution:
+`/**
+ * @param {number[]} arr
+ * @param {Function} fn
+ * @return {number[]}
+ */
+function filter(arr, fn) {
+    let result = [];
+    for (let i = 0; i < arr.length; i++) {
+        if (fn(arr[i], i)) {
+            result.push(arr[i]);
+        }
+    }
+    return result;
+}`
     }
   ];
 
@@ -871,6 +1062,20 @@ function filter(arr, fn) {
     // description
     document.getElementById('challengeDescription').textContent = current.description;
 
+    // example solution viewer - only show if challenge is solved
+    var exampleSection = document.getElementById('exampleSolutionSection');
+    var exampleViewer = document.getElementById('exampleSolutionViewer');
+    
+    if (current.exampleSolution && solved[current.id]) {
+      exampleSection.style.display = 'block';
+      exampleViewer.textContent = current.exampleSolution;
+      // close by default when switching challenges
+      exampleViewer.style.display = 'none';
+      document.getElementById('exampleToggleIcon').classList.remove('open');
+    } else {
+      exampleSection.style.display = 'none';
+    }
+
     // editor  –  saved code beats template
     if (editor) {
       isLoadingChallenge = true;  // prevent auto-save during load
@@ -961,6 +1166,18 @@ function filter(arr, fn) {
   }
   
   function clearConsole() { document.getElementById('consoleOutput').innerHTML = '<span class="c-dim">// output appears here</span>'; }
+
+  function toggleExampleSolution() {
+    var viewer = document.getElementById('exampleSolutionViewer');
+    var icon = document.getElementById('exampleToggleIcon');
+    if (viewer.style.display === 'none') {
+      viewer.style.display = 'block';
+      icon.classList.add('open');
+    } else {
+      viewer.style.display = 'none';
+      icon.classList.remove('open');
+    }
+  }
 
   function updateProgress() {
     var total  = challenges.length;
@@ -1071,6 +1288,14 @@ function filter(arr, fn) {
       document.getElementById('badgeRow').innerHTML =
         document.getElementById('badgeRow').innerHTML +
         '<span class="badge-solved">✓ Solved</span>';
+      
+      // show example solution section now that challenge is solved
+      if (current.exampleSolution) {
+        var exampleSection = document.getElementById('exampleSolutionSection');
+        var exampleViewer = document.getElementById('exampleSolutionViewer');
+        exampleSection.style.display = 'block';
+        exampleViewer.textContent = current.exampleSolution;
+      }
     }
 
     // ── 5. factual report for AI ──
